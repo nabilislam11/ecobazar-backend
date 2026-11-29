@@ -64,6 +64,18 @@ const {
   subscribeNewsletterController,
   getNewsletterSubscribersController,
 } = require("../controller/newsletterController");
+const {
+  createCoupon,
+  getAllCoupons,
+  getSingleCoupon,
+  updateCoupon,
+  deleteCoupon,
+  applyCoupon,
+} = require("../controller/couponController");
+const {
+  secureMiddleware,
+  adminMiddleware,
+} = require("../middleware/secureMiddleware");
 const router = express.Router();
 router.post("/registration", registrationLimiter, registrationController);
 router.post("/login", loginLimiter, loginController);
@@ -141,5 +153,15 @@ router.delete("/deletuser/:id", deleteUserController);
 router.put("/holduser/:id", holdUserController);
 router.put("/updateuser/:id", updateUserController);
 router.post("/searchuser", searchUserController);
+// coupon route
+// Admin routes
+router.post("/create-coupon", secureMiddleware, adminMiddleware, createCoupon);
+router.get("/all-coupon", secureMiddleware, getAllCoupons);
+router.get("/singlecoupon/:id", secureMiddleware, getSingleCoupon);
+router.put("/update-coupon/:id", secureMiddleware, updateCoupon);
+router.delete("/delete-coupon/:id", secureMiddleware, deleteCoupon);
+
+// Customer route
+router.post("/apply", secureMiddleware, applyCoupon);
 
 module.exports = router;

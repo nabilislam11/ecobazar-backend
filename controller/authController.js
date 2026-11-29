@@ -57,25 +57,47 @@ const registrationController = async (req, res) => {
 };
 const loginController = async (req, res) => {
   const { email, password } = req.body;
+
   emptyFieldValidation(res, email, password);
+
   try {
     const user = await User.findOne({ email: email });
+
     if (!user) {
       return res.status(400).json({
         success: false,
-        message: "This user not registered ",
+        message: "This user not registered",
+      });
+    }
+    if (user.isHold) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is currently suspended. Please contact support.",
       });
     }
 
-    let pass = await bcrypt.compareSync(password, user.password);
+    const pass = await bcrypt.compare(password, user.password);
+
     if (!pass) {
       return res.status(401).json({
-        message: "Invalied Credential ",
+        success: false,
+        message: "Invalid Credential",
       });
     }
+
+    // Generate Access Token
+    const accessToken = tokenGenarator(
+      {
+        id: user._id,
+        tokenType: "access",
+      },
+      process.env.ACCESS_TOKEN_SECRET,
+      "1d",
+    );
+
     return res.status(200).json({
       success: true,
-      message: "Suggesfully login",
+      message: "Successfully login",
       data: {
         _id: user._id,
         firstName: user.firstName,
@@ -84,13 +106,15 @@ const loginController = async (req, res) => {
         isVerified: user.isVerified,
         isHold: user.isHold,
         role: user.role,
-        refreshToken: [],
+        accessToken: accessToken,
       },
     });
   } catch (error) {
+    console.log("Login Error:", error);
+
     return res.status(500).json({
       success: false,
-      message: "server error",
+      message: "Server error",
     });
   }
 };
